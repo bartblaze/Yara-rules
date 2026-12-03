@@ -478,16 +478,16 @@ rule Encryption_in_LNK
         author = "@bartblaze"
         description = "Identifies encryption artefacts in shortcut (LNK) file, likely decrypts embedded data."
         category = "INFO"
-        reference = "nee"
 
-	strings:
-		$ = "RijndaelManaged()"
-		$ = "rijndael.Mode"
-		$ = "rijndael.Padding"
-		$ = "rijndael.KeySize"
-		$ = "rijndael.BlockSize"
-		$ = "rijndael.IV"
-		$ = "rijndael.Key"
-	condition:
-		isLNK and any of them
+    strings:
+        $ = "RijndaelManaged()"
+        $ = "rijndael.Mode"
+        $ = "rijndael.Padding"
+        $ = "rijndael.KeySize"
+        $ = "rijndael.BlockSize"
+        $ = "rijndael.IV"
+        $ = "rijndael.Key"
+		
+    condition:
+        isLNK and any of them
 }
