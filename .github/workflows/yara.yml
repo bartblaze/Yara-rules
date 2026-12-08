@@ -1,23 +1,54 @@
-name: Package Yara Rules
+name: Package and release YARA rules
 
-on: [push]
-# Credit @ 0xThiebaut
+on:
+  push:
+    branches:
+      - master
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: yara-rule-release
+  cancel-in-progress: false
+
 jobs:
-  package:
+  package-and-release:
     runs-on: ubuntu-latest
 
     steps:
-      # Checks-out the repository under $GITHUB_WORKSPACE
-      - name: Check-out the repository
+      - name: Check out repository
         uses: actions/checkout@v4
 
-      # Assemble all *.yar files
-      - name: Assemble all Yara files
-        run: "for f in $GITHUB_WORKSPACE/rules/**/*.yar; do cat $f >> rules.yar; done"
+      - name: Assemble all YARA files
+        shell: bash
+        run: |
+          set -euo pipefail
 
-      # Upload the assembled Yara artifact
-      - name: Upload the resulting Yara artifact
-        uses: actions/upload-artifact@v4
-        with:
-          name: rules.yar
-          path: rules.yar
+          : > rules.yar
+
+          while IFS= read -r -d '' file; do
+            cat "$file" >> rules.yar
+            printf '\n\n' >> rules.yar
+          done < <(find rules -type f -name '*.yar' -print0 | sort -z)
+
+          test -s rules.yar
+
+      - name: Create GitHub Release and upload rules
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+
+          TAG="rules-${GITHUB_RUN_ID}"
+
+          if ! gh release view "$TAG" >/dev/null 2>&1; then
+            gh release create "$TAG" \
+              --target "$GITHUB_SHA" \
+              --title "YARA rules build ${GITHUB_RUN_NUMBER}" \
+              --notes "Automated YARA rules bundle generated from commit ${GITHUB_SHA}."
+          fi
+
+          gh release upload "$TAG" rules.yar --clobber
