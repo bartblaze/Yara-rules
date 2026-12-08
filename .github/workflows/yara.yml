@@ -47,7 +47,7 @@ jobs:
           if ! gh release view "$TAG" >/dev/null 2>&1; then
             gh release create "$TAG" \
               --target "$GITHUB_SHA" \
-              --title "YARA rules build ${GITHUB_RUN_NUMBER}" \
+              --title "YARA rules – $(date -u +%Y-%m-%d)" \
               --notes "Automated YARA rules bundle generated from commit ${GITHUB_SHA}."
           fi
 
